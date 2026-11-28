@@ -1,5 +1,7 @@
 "use strict";
 
+import {designerId} from "./designer-id.mjs?v=1";
+
 import {canMoveSectionTo, moveSectionTo, sectionNeighbor} from "./sheet-order.mjs?v=1";
 import {lineSelection, previewTargetAt} from "./preview-navigation.mjs?v=1";
 import {numberedRows} from "./numbered-rows.mjs?v=1";
@@ -11,7 +13,7 @@ import {numberedRows} from "./numbered-rows.mjs?v=1";
   const $ = (name) => root.querySelector(`[data-${name}]`);
   const escape = (value) => String(value).replace(/[&<>"]/g, (character) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"})[character]);
   const clone = (value) => JSON.parse(JSON.stringify(value));
-  const id = (prefix) => `${prefix}-${crypto.randomUUID()}`;
+  const id = designerId;
   const blockName = {header: "Header", score_table: "Score table", reference: "Reference", checklist: "Checklist", notes: "Notes",tracker:"Tracker",paper_pattern:"Paper pattern"};
   const liveSheetExtension = "io.github.natsteff.livesheet";
   const history = [];

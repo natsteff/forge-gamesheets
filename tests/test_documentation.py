@@ -208,7 +208,7 @@ def test_settings_explains_how_account_activation_works():
     assert "owner_setup_form" in template
     assert "require sign-in" in template
     assert re.search(r"no\s+default password", template, re.IGNORECASE)
-    assert "Remote HTTP setup and sign-in are rejected" in template
+    assert "explicit administrator LAN HTTP opt-in" in template
     assert "Local administrator recovery" in template
 
 

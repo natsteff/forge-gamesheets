@@ -9,6 +9,7 @@ from starlette.concurrency import run_in_threadpool
 
 from app import accounts
 from app.access import safe_next
+from app.config import account_transport_allowed
 from app.preferences import get_preferences
 from app.web import _format_local_timestamp, templates
 
@@ -30,11 +31,9 @@ def _peer(request):
 
 def _require_login_transport(request):
     # Reject before presenting a form, not only after credentials were submitted.
-    if request.url.scheme != "https" and request.url.hostname not in {
-        "localhost",
-        "127.0.0.1",
-        "::1",
-    }:
+    if not account_transport_allowed(
+        request.app.state.settings, request.url.scheme, request.url.hostname
+    ):
         raise HTTPException(
             400, "Use HTTPS to sign in, or use a localhost connection on the server."
         )

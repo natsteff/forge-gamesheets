@@ -37,6 +37,8 @@ services:
       # trusted: no accounts; anyone who can reach it can edit shared content.
       # Existing accounts always stay protected, even when trusted is selected.
       FORGE_GAMESHEETS_ACCESS_MODE: ${FORGE_GAMESHEETS_ACCESS_MODE:-owner}
+      # Explicit trusted-LAN HTTP accounts; HTTPS remains the default.
+      FORGE_GAMESHEETS_ALLOW_LAN_HTTP: ${FORGE_GAMESHEETS_ALLOW_LAN_HTTP:-false}
       FORWARDED_ALLOW_IPS: ${FORGE_GAMESHEETS_FORWARDED_ALLOW_IPS:-127.0.0.1}
       FORGE_GAMESHEETS_ALLOWED_HOSTS: ${FORGE_GAMESHEETS_ALLOWED_HOSTS:-}
       FORGE_GAMESHEETS_BASE_URL: ${FORGE_GAMESHEETS_BASE_URL:-}

@@ -65,6 +65,13 @@ will provide one browsable, searchable place to organize and print them.
 
 ### Current execution sequence
 
+Owner-approved 2026-11-27 — explicit private-LAN HTTP account transport opt-in,
+default false; retain roles, Host/origin checks and HTTPS cookie/session safety.
+Fix Designer secure-context-only document IDs without changing security tokens.
+Include previously approved restart defaults and deployment/README guidance.
+No public exposure, account-free fallback, Studio auth or offline scope added.
+
+
 First-owner setup increment — fresh full-application installations default to
 browser-created owner credentials before library access. An explicit deployment
 setting chooses `owner` or account-free `trusted` access; established accounts

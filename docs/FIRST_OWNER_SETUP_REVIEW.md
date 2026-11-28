@@ -89,3 +89,23 @@ hardening and the private-network boundary do not eliminate dependency risk.
 Physical production migration, metadata import acceptance, and full ASVS
 wider-release review remain outstanding. Preserve the previous image plus a
 matching stopped-data backup before upgrading an existing installation.
+
+## Explicit LAN HTTP changed-control review — 2026-11-27
+
+Owner approved the documented unencrypted-LAN trade-off and authorized this
+implementation/publication. `FORGE_GAMESHEETS_ALLOW_LAN_HTTP` defaults false;
+strict true/false parsing fails startup for malformed input. The opt-in affects
+owner setup/login and account-session authorization over remote HTTP, not access
+mode, roles, Host/origin checks, password policies, throttles or recovery.
+HTTPS-issued cookies remain Secure and session records reject HTTP replay.
+Disabling the opt-in denies remote HTTP session authorization without deleting
+accounts. Localhost compatibility remains. No database migration is required.
+The setting does not detect or enforce a private network; deployment firewall
+and explicit administrator configuration establish that boundary. HTTP exposes
+passwords and bearer tokens to interception and active modification. Designer
+fallback uses crypto.getRandomValues for document IDs only; server authentication
+and LiveSheets token generation are unchanged. Tests cover HTTP/HTTPS cookies,
+setup/login, protected actions, CSRF/Host rejection, flag removal, secure-session
+replay, configuration failure and both browser ID paths. Existing LiveSheets and
+role suites remain required. Physical iPhone and real-proxy acceptance are not
+claimed by automated tests. Residual OS findings must be checked by publication.
