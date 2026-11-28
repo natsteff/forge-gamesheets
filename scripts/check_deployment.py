@@ -135,6 +135,11 @@ def check_configurations():
     print("Verified standalone Compose defaults, overrides and runtime parity")
 
 
+def startup_failed(state):
+    """A retrying failed process is not a successful startup."""
+    return not state["Running"] or state.get("Restarting", False)
+
+
 def check_runtime(image):
     """Use only a unique temporary project and fixture bind directories."""
     execute(["docker", "image", "inspect", image])  # Never implicitly fetch an image.
@@ -227,7 +232,7 @@ def check_runtime(image):
                 state = json.loads(execute(["docker", "inspect", container]).stdout)[0][
                     "State"
                 ]
-                if not state["Running"]:
+                if startup_failed(state):
                     if expected:
                         raise AssertionError("Fixture application failed startup")
                     return None
@@ -246,6 +251,10 @@ def check_runtime(image):
             )
             container = start()
             identity = health(container)
+            policy = json.loads(execute(["docker", "inspect", container]).stdout)[0][
+                "HostConfig"
+            ]["RestartPolicy"]["Name"]
+            assert policy == "unless-stopped"
             assert identity["status"] == "ok" and identity["revision"]
             execute(
                 [

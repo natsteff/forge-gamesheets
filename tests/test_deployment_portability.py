@@ -74,3 +74,16 @@ def test_optional_environment_file_preserves_the_standalone_defaults(tmp_path):
     defaults = checker["resolved"](path)
     shutil.copyfile(ROOT / "deploy/.env.example", tmp_path / ".env")
     assert checker["resolved"](path) == defaults
+
+
+@pytest.mark.parametrize(
+    ("state", "failed"),
+    [
+        ({"Running": False, "Restarting": False}, True),
+        ({"Running": True, "Restarting": True}, True),
+        ({"Running": True, "Restarting": False}, False),
+    ],
+)
+def test_permission_failure_detection_includes_automatic_retries(state, failed):
+    checker = runpy.run_path(str(ROOT / "scripts/check_deployment.py"))
+    assert checker["startup_failed"](state) is failed
