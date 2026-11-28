@@ -102,6 +102,7 @@ def check_configurations():
             assert runtime_contract(deployed) == runtime_contract(original)
             service = deployed["services"]["app"]
             assert "build" not in service and "env_file" not in service
+            assert service["restart"] == "unless-stopped"
             assert service["read_only"] is True
             assert not service.get("privileged", False)
             assert service["cap_drop"] == ["ALL"]

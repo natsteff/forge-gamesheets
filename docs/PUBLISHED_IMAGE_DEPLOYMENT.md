@@ -11,6 +11,36 @@ defaults are embedded in the Compose file. It uses the same image and
 configuration variables as the root Compose file, without its build section.
 Changing deployment paths does not change the FGS format or database schema.
 
+## Automatic restart after reboot
+
+Both supplied Compose files set `restart: unless-stopped`. Docker restarts a
+previously running FORGE container after the Docker daemon or host restarts,
+and restarts it after an unexpected process exit. An explicitly stopped
+container stays stopped until you start it again. Docker itself must start on
+boot; Docker Desktop must be running on desktop hosts. A health-check failure
+alone does not restart a running container. This policy does not pull new
+images or perform automatic upgrades.
+
+For an existing installation, add this under `services.app`, aligned with
+`image:` and `environment:`:
+
+```yaml
+restart: unless-stopped
+```
+
+Apply it immediately without recreating or upgrading the existing container:
+
+```sh
+docker update --restart unless-stopped forge-gamesheets-app-1
+docker inspect forge-gamesheets-app-1 --format '{{.HostConfig.RestartPolicy.Name}}'
+```
+
+Use your actual container name if different. Expected output: `unless-stopped`.
+Save the setting in the project YAML as well so future recreations retain it.
+The update command does not start a stopped container; use your manager's Start
+or `docker compose start app` when needed. Existing downloaded YAML is not
+changed by pulling a newer image.
+
 ## Choose access before deploying
 
 The new deployment file defaults to owner-account protection:

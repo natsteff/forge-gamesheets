@@ -3,7 +3,10 @@
 For an image-only install without Git or local builds, use the
 [published-image deployment guide](PUBLISHED_IMAGE_DEPLOYMENT.md). It covers
 standalone Compose, GUI managers, separate image/configuration updates and rollback.
-The Git-based installation below remains supported.
+The Git-based installation below remains supported. Both Compose examples use
+`restart: unless-stopped` to return after host/Docker restarts unless deliberately
+stopped. See [restart behavior and existing installations](PUBLISHED_IMAGE_DEPLOYMENT.md#automatic-restart-after-reboot).
+This does not enable automatic image updates.
 
 This guide installs FORGE GameSheets from GitHub on a Docker host. The example
 location, `/opt/forge-gamesheets`, is a recommendation rather than a
