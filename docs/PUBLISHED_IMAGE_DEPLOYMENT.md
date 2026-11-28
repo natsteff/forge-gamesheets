@@ -11,6 +11,36 @@ defaults are embedded in the Compose file. It uses the same image and
 configuration variables as the root Compose file, without its build section.
 Changing deployment paths does not change the FGS format or database schema.
 
+## Automatic restart after reboot
+
+Both supplied Compose files set `restart: unless-stopped`. Docker restarts a
+previously running FORGE container after the Docker daemon or host restarts,
+and restarts it after an unexpected process exit. An explicitly stopped
+container stays stopped until you start it again. Docker itself must start on
+boot; Docker Desktop must be running on desktop hosts. A health-check failure
+alone does not restart a running container. This policy does not pull new
+images or perform automatic upgrades.
+
+For an existing installation, add this under `services.app`, aligned with
+`image:` and `environment:`:
+
+```yaml
+restart: unless-stopped
+```
+
+Apply it immediately without recreating or upgrading the existing container:
+
+```sh
+docker update --restart unless-stopped forge-gamesheets-app-1
+docker inspect forge-gamesheets-app-1 --format '{{.HostConfig.RestartPolicy.Name}}'
+```
+
+Use your actual container name if different. Expected output: `unless-stopped`.
+Save the setting in the project YAML as well so future recreations retain it.
+The update command does not start a stopped container; use your manager's Start
+or `docker compose start app` when needed. Existing downloaded YAML is not
+changed by pulling a newer image.
+
 ## Choose access before deploying
 
 The new deployment file defaults to owner-account protection:
@@ -21,7 +51,10 @@ environment:
 ```
 
 `owner` requires browser first-owner setup and sign-in. Remote setup/sign-in
-requires HTTPS through a trusted reverse proxy; localhost HTTP remains supported.
+requires HTTPS through a trusted reverse proxy by default; localhost HTTP remains supported.
+For account-protected private LAN HTTP, explicitly enable
+`FORGE_GAMESHEETS_ALLOW_LAN_HTTP=true` and follow the
+[transport configuration and trade-offs](ACCOUNTS.md#optional-account-protected-lan-http).
 
 For intentional account-free access on a trusted LAN, change that one entry to:
 
@@ -125,7 +158,7 @@ Older/unsupported NAS CPUs are not made compatible by this Compose file.
 
 Network defaults remain localhost-only. The standalone file selects `owner`;
 choose `trusted` explicitly for account-free LAN HTTP access. Protected accounts
-stay protected in either mode. Remote setup/sign-in require HTTPS. See
+stay protected in either mode. Remote setup/sign-in require HTTPS unless LAN HTTP is explicitly enabled. See
 [account setup](ACCOUNTS.md).
 For explicit trusted-LAN access, for example:
 
@@ -143,8 +176,8 @@ LAN access; never set it to `*` merely to fix connectivity.
 `0.0.0.0` binds all host interfaces allowed by the firewall. Use it only on a
 trusted private network, with no router port forwarding or direct internet
 exposure. A remote browser cannot reach a localhost-only NAS binding.
-Non-local account sign-in requires HTTPS through a correctly configured trusted
-proxy. A proxy in another container may also need an explicitly reachable
+Non-local account sign-in defaults to HTTPS through a correctly configured trusted
+proxy; see the explicit [LAN HTTP option](ACCOUNTS.md#optional-account-protected-lan-http). A proxy in another container may also need an explicitly reachable
 upstream; its `127.0.0.1` is not the FORGE container or Docker host.
 See the existing [proxy and account configuration](deployment.md#https-with-nginx-proxy-manager)
 and [security boundary](ACCOUNTS.md). Do not replace the existing proxy settings
@@ -176,7 +209,8 @@ experience from one installation, not a compatibility claim for every NAS.
 3. Remove `cpus: 2.0` from the imported example on Synology hosts that reject CPU
    quotas/CFS settings. Retain memory, process, and other security settings.
 4. Choose `owner` for browser account setup with remote HTTPS, or explicitly
-   choose `trusted` for account-free LAN HTTP. Existing accounts remain protected.
+   choose `trusted` for account-free LAN HTTP. For accounts over LAN HTTP, keep
+   `owner` and set `FORGE_GAMESHEETS_ALLOW_LAN_HTTP: "true"`. Existing accounts remain protected.
    Choose localhost/proxy or LAN port binding separately; configure the actual
    hostname/IP in base URL and allowed hosts. Do not enable a Web Station portal,
    router forwarding, or public exposure automatically.
@@ -204,7 +238,8 @@ services:
 This is a fragment, not a complete project. Replace the example address and
 hostname with your NAS values. For direct LAN access, also change the existing
 port mapping to `"0.0.0.0:8000:8000"` (or the intended NAS interface/host port).
-For `owner`, use the HTTPS proxy configuration described above instead.
+For `owner`, use the HTTPS proxy configuration above, or explicitly opt in to
+[account-protected LAN HTTP](ACCOUNTS.md#optional-account-protected-lan-http).
 
 #### Option B: optional `.env` beside `compose.yml`
 

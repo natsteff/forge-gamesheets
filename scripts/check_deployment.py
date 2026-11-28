@@ -88,6 +88,7 @@ def check_configurations():
                 "FORGE_GAMESHEETS_IMAGE_TAG": "sha-example",
                 "FORGE_GAMESHEETS_MODE": "designer",
                 "FORGE_GAMESHEETS_ACCESS_MODE": "trusted",
+                "FORGE_GAMESHEETS_ALLOW_LAN_HTTP": "true",
                 "FORGE_GAMESHEETS_BGG_API_TOKEN": "fictional-test-token",
             },
         ]:
@@ -102,6 +103,7 @@ def check_configurations():
             assert runtime_contract(deployed) == runtime_contract(original)
             service = deployed["services"]["app"]
             assert "build" not in service and "env_file" not in service
+            assert service["restart"] == "unless-stopped"
             assert service["read_only"] is True
             assert not service.get("privileged", False)
             assert service["cap_drop"] == ["ALL"]
@@ -118,6 +120,7 @@ def check_configurations():
         assert service["environment"]["FORWARDED_ALLOW_IPS"] == "127.0.0.1"
         assert service["environment"]["FORGE_GAMESHEETS_BGG_API_TOKEN"] == ""
         assert service["environment"]["FORGE_GAMESHEETS_MODE"] == "full"
+        assert service["environment"]["FORGE_GAMESHEETS_ALLOW_LAN_HTTP"] == "false"
         assert service["environment"]["FORGE_GAMESHEETS_ACCESS_MODE"] == "owner"
         assert (
             resolved(source)["services"]["app"]["environment"][

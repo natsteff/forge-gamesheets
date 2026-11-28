@@ -14,6 +14,7 @@ name: forge-gamesheets
 services:
   app:
     init: true
+    restart: unless-stopped
     read_only: true
     cap_drop:
       - ALL
@@ -42,6 +43,8 @@ services:
       # Existing accounts always stay protected, even when trusted is selected.
       # Omitted/empty: owner for fresh data; preserve an existing open install.
       FORGE_GAMESHEETS_ACCESS_MODE: ${FORGE_GAMESHEETS_ACCESS_MODE:-}
+      # Explicit trusted-LAN HTTP accounts; HTTPS remains the default.
+      FORGE_GAMESHEETS_ALLOW_LAN_HTTP: ${FORGE_GAMESHEETS_ALLOW_LAN_HTTP:-false}
       FORWARDED_ALLOW_IPS: ${FORGE_GAMESHEETS_FORWARDED_ALLOW_IPS:-127.0.0.1}
       FORGE_GAMESHEETS_ALLOWED_HOSTS: ${FORGE_GAMESHEETS_ALLOWED_HOSTS:-}
       FORGE_GAMESHEETS_BASE_URL: ${FORGE_GAMESHEETS_BASE_URL:-}

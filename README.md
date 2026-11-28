@@ -86,6 +86,14 @@ Published-image installs do not require `.env`: enter settings directly in the
 Compose `environment` block, or keep the supplied `${VARIABLE:-default}`
 references and save overrides in `.env` beside `compose.yml`. Compose substitutes
 those values; it does not automatically pass every `.env` entry to the container.
+Both Compose examples use `restart: unless-stopped` so FORGE returns after a
+Docker-host reboot, unless you explicitly stopped the container. This does not
+automatically download or update images.
+Accounts require HTTPS from other devices by default. For an intentionally
+unencrypted private LAN, set `FORGE_GAMESHEETS_ALLOW_LAN_HTTP=true` to retain
+accounts over HTTP; this is separate from account-free `trusted` mode. Passwords
+and session/guest tokens are unencrypted. See the
+[LAN HTTP configuration](docs/ACCOUNTS.md#optional-account-protected-lan-http).
 The existing source/development `.env` workflow remains supported. See the
 [Synology installation steps](docs/PUBLISHED_IMAGE_DEPLOYMENT.md#synology-container-manager)
 for both options, DSM permissions, access modes, and optional BGG configuration.

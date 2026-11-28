@@ -12,13 +12,13 @@ Set `FORGE_GAMESHEETS_ACCESS_MODE` in the container configuration:
 
 | Value | Behavior |
 | --- | --- |
-| `owner` | Require first-owner setup if accounts are not enabled, then require sign-in. Setup/sign-in from another device requires HTTPS. |
+| `owner` | Require first-owner setup if accounts are not enabled, then require sign-in. Setup/sign-in from another device requires HTTPS by default; see the explicit LAN HTTP option below. |
 | `trusted` | Permit account-free browsing/editing over HTTP or HTTPS while accounts are not enabled. Anyone who can reach it can change shared content. |
 
 Existing enabled accounts always take precedence: choosing `trusted` cannot
 disable sign-in, erase users, bypass a recovery marker or change roles.
 To enable accounts later from trusted mode, use the explicit Settings activation
-flow over HTTPS. This is a one-way activation from the deployment setting's
+flow over HTTPS (or explicitly opted-in LAN HTTP). This is a one-way activation from the deployment setting's
 perspective; account recovery remains available.
 
 The standalone deployment file defaults to `owner`. Root Compose passes an
@@ -27,6 +27,67 @@ setup; existing pre-setup-model open installations keep trusted access.
 Keep an explicit selection in new deployments. Selecting `owner` deliberately
 on an existing open installation locks normal access until setup completes.
 Changing this setting does not replace the data directory or modify source PDFs.
+
+## Optional account-protected LAN HTTP
+
+HTTPS is the default for remote owner setup/sign-in. An administrator who accepts
+unencrypted traffic on a trusted private network can explicitly set:
+
+```yaml
+services:
+  app:
+    environment:
+      FORGE_GAMESHEETS_ACCESS_MODE: owner
+      FORGE_GAMESHEETS_ALLOW_LAN_HTTP: "true"
+      FORGE_GAMESHEETS_BASE_URL: "http://forge.nate"
+      FORGE_GAMESHEETS_ALLOWED_HOSTS: "forge.nate"
+```
+
+Merge this fragment into the existing `compose.yml` (or your manager's project
+configuration); keep its other environment entries, storage, user, ports and
+security settings. `.env` is optional: if Compose forwards the variable, use
+`FORGE_GAMESHEETS_ALLOW_LAN_HTTP=true` there instead. Recreate the container after
+configuration changes; pulling an image or restarting alone does not apply new
+environment values. This option requires a matching updated application image.
+
+`owner` and transport are separate choices: HTTP opt-in never disables accounts
+or creates an account-free installation. Keep `owner` for a fresh protected
+installation. Existing enabled accounts retain their roles. Invalid values
+other than `true`/`false` fail startup. Omitted values default to `false`.
+
+**HTTP exposes passwords, session cookies, invitation/player tokens and content
+to network interception/modification.** This switch does not enforce a private
+IP range: firewall and LAN isolation remain the administrator's responsibility.
+It is not appropriate for Internet exposure. Host validation, exact-origin CSRF,
+password hashing, throttling, authorization and owner-claim protection remain.
+Complete first-owner setup before sharing the address.
+
+Configure Nginx to serve this endpoint over HTTP, with Force SSL and HSTS off;
+do not pretend HTTP is HTTPS using forwarded headers. Keep only the actual
+trusted proxy address/network in `FORWARDED_ALLOW_IPS`. A previously cached
+HSTS rule or HTTPS bookmark can still send a browser to TLS; a separate HTTP
+hostname may be needed. Set the actual allowed hostname and reachable HTTP base
+URL; for direct NAS access include its port, for example
+`http://192.168.1.7:8000`, and allow the IP. An HTTP upstream behind a genuine
+HTTPS frontend does not need this opt-in.
+
+Cookies remain HttpOnly/SameSite; HTTPS responses still use Secure cookies.
+HTTPS-created sessions cannot be replayed over HTTP. Changing protocols may
+require signing in again; prefer one canonical browser address. Setting the
+option back to `false` prevents remote HTTP account sessions from authorizing
+requests; configure valid HTTPS and sign in there. It does not erase accounts or
+rotate all previously issued sessions, so revoke sessions separately if exposure
+is suspected. No database migration is introduced by this option.
+
+LiveSheets uses forms and page refreshes, not WebSockets. Guests do not need
+FORGE accounts, but do need a reachable invitation URL. Its generated invitation
+and QR address follow the host's browser-facing request address, so create the
+game through the address guests should use. QR scanning uses the phone camera,
+not a FORGE camera API. HTTP copy-link falls back to selecting the link for
+manual copying. Designer document IDs support HTTP without changing server
+security-token generation. Home-screen icon metadata is present; FORGE has no
+service-worker/offline mode. Actual phone/proxy acceptance remains part of
+operator installation testing.
 
 ## First-owner setup
 
@@ -43,7 +104,7 @@ after activation. Concurrent submissions can create only one owner.
 For another device, configure the HTTPS reverse proxy and test its final address
 before opening setup. Follow the
 [Nginx Proxy Manager example](deployment.md#https-with-nginx-proxy-manager).
-Remote HTTP does not present or accept the password form. Localhost HTTP remains supported for development or a localhost tunnel.
+By default, remote HTTP does not present or accept the password form. Localhost HTTP remains supported for development or a localhost tunnel.
 A private-CA certificate works when the browser trusts its CA. Do not weaken
 Host validation or trust arbitrary forwarded headers to bypass HTTPS.
 
@@ -57,7 +118,8 @@ policy. With the access-mode setting omitted in an older configuration, upgradin
 an existing open installation does not silently enable authentication. It continues trusted-operator access: anyone who can reach it
 can edit shared application content.
 
-To deliberately activate an existing open installation, configure HTTPS first,
+To deliberately activate an existing open installation, configure HTTPS or
+explicitly opt in to LAN HTTP first,
 then open **Settings → Access control → Create owner account and require
 sign-in**. Confirm the activation checkbox, choose the owner credentials and
 submit. Successful activation immediately requires sign-in without moving PDFs

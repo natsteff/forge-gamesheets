@@ -20,6 +20,7 @@ from app.accounts import (
     access_state,
     session_user,
 )
+from app.config import account_transport_allowed
 
 READ_ROUTES = {
     "links_home",
@@ -232,6 +233,9 @@ class AccessControl:
                 secure=scope["scheme"] == "https",
             )
             if enabled
+            and account_transport_allowed(
+                scope["app"].state.settings, request.url.scheme, request.url.hostname
+            )
             else None
         )
         state["user"] = user

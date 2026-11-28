@@ -3,7 +3,10 @@
 For an image-only install without Git or local builds, use the
 [published-image deployment guide](PUBLISHED_IMAGE_DEPLOYMENT.md). It covers
 standalone Compose, GUI managers, separate image/configuration updates and rollback.
-The Git-based installation below remains supported.
+The Git-based installation below remains supported. Both Compose examples use
+`restart: unless-stopped` to return after host/Docker restarts unless deliberately
+stopped. See [restart behavior and existing installations](PUBLISHED_IMAGE_DEPLOYMENT.md#automatic-restart-after-reboot).
+This does not enable automatic image updates.
 
 This guide installs FORGE GameSheets from GitHub on a Docker host. The example
 location, `/opt/forge-gamesheets`, is a recommendation rather than a
@@ -178,10 +181,20 @@ modes.
 FORGE GameSheets supports owner-account protection or explicitly selected
 trusted open access, roles, and login throttling, but has no built-in TLS or
 general per-client traffic limit. See the
-[deployment access-mode choice](ACCOUNTS.md#choose-the-deployment-access-mode). Non-local sign-in requires HTTPS through
+[deployment access-mode choice](ACCOUNTS.md#choose-the-deployment-access-mode). By default, non-local sign-in requires HTTPS through
 a correctly configured proxy. Binding to `0.0.0.0` exposes the port on every
 host interface allowed by the firewall. Use it only on a trusted private LAN.
 Do not forward that port from an internet router.
+
+### Account-protected HTTP on a private LAN
+
+HTTPS remains the default. To intentionally retain accounts over unencrypted
+LAN HTTP, add `FORGE_GAMESHEETS_ALLOW_LAN_HTTP=true` to `.env` with the matching
+Compose environment entry, or set `FORGE_GAMESHEETS_ALLOW_LAN_HTTP: "true"`
+directly in the existing YAML `environment` block. Keep access mode `owner`.
+See [HTTP account setup, proxy configuration and risks](ACCOUNTS.md#optional-account-protected-lan-http).
+Recreate the container after changing configuration. An older downloaded YAML
+must forward the new variable; an image update alone cannot do that.
 
 ### HTTPS with Nginx Proxy Manager
 

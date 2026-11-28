@@ -24,6 +24,7 @@ class Settings:
     bgg_api_token: str | None = field(default=None, repr=False)
     allowed_hosts: tuple[str, ...] = ()
     access_mode: str | None = None
+    allow_lan_http: bool = False
 
     @classmethod
     def from_environment(cls) -> Settings:
@@ -34,6 +35,9 @@ class Settings:
             base_url=os.environ.get("FORGE_GAMESHEETS_BASE_URL"),
             bgg_api_token=os.environ.get("FORGE_GAMESHEETS_BGG_API_TOKEN"),
             access_mode=os.environ.get("FORGE_GAMESHEETS_ACCESS_MODE"),
+            allow_lan_http=_http_opt_in(
+                os.environ.get("FORGE_GAMESHEETS_ALLOW_LAN_HTTP", "false")
+            ),
             allowed_hosts=tuple(
                 host.strip()
                 for host in os.environ.get("FORGE_GAMESHEETS_ALLOWED_HOSTS", "").split(
@@ -45,6 +49,8 @@ class Settings:
 
     def validated(self) -> Settings:
         """Return canonical settings or raise with a useful startup error."""
+        if not isinstance(self.allow_lan_http, bool):
+            raise ConfigurationError("allow_lan_http must be a boolean.")
         access_mode = (self.access_mode or "").strip().lower() or None
         if access_mode not in {None, "owner", "trusted"}:
             raise ConfigurationError(
@@ -85,8 +91,27 @@ class Settings:
             base_url=base_url,
             bgg_api_token=_optional_secret(self.bgg_api_token),
             access_mode=access_mode,
+            allow_lan_http=self.allow_lan_http,
             allowed_hosts=tuple(dict.fromkeys(normalize_host(host) for host in hosts)),
         )
+
+
+def _http_opt_in(value: str) -> bool:
+    normalized = value.strip().lower()
+    if normalized not in {"true", "false"}:
+        raise ConfigurationError(
+            "FORGE_GAMESHEETS_ALLOW_LAN_HTTP must be true or false."
+        )
+    return normalized == "true"
+
+
+def account_transport_allowed(settings: Settings, scheme: str, hostname: str) -> bool:
+    """Transport opt-in never infers safety from spoofable proxy/client addresses."""
+    return (
+        scheme == "https"
+        or hostname in {"localhost", "127.0.0.1", "::1"}
+        or (scheme == "http" and settings.allow_lan_http)
+    )
 
 
 def normalize_host(value: str) -> str:
